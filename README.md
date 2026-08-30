@@ -50,3 +50,10 @@ python -m unittest discover -s tests -v
 ## 许可
 
 当前仓库未检测到根目录 `LICENSE`；使用或再分发前请先确认来源与许可边界。
+
+---
+
+## 文档
+
+- [CHANGELOG.md](CHANGELOG.md) — 更新日志
+- [ROADMAP.md](ROADMAP.md) — 未来更新计划
