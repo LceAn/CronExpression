@@ -1,0 +1,87 @@
+# CronExpression
+
+> 一个轻量的 Tkinter 图形界面工具，用于生成秒字段在前的六字段 Cron 表达式。
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab.svg)](https://www.python.org/)
+[![test](https://github.com/LceAn/CronExpression/actions/workflows/test.yml/badge.svg)](https://github.com/LceAn/CronExpression/actions/workflows/test.yml)
+
+[English](README.md) · 简体中文
+
+CronExpression 是一个小型桌面工具，按 `秒 分 时 日 月 周` 的六字段格式生成 Cron 表达式，适合青龙面板等支持秒字段的调度器使用。标准 Linux crontab 通常只有五个字段，使用前请先确认目标调度器的格式。项目把 Tkinter 界面与不依赖界面的核心模块分开，核心逻辑可以单独复用和测试。
+
+## 功能特性
+
+- 六个下拉框依次对应秒、分钟、小时、日期、月份、星期，每个字段都可以选择 `*` 或合法范围内的数值。
+- 实时预览：任意字段变化后立即重新生成表达式。
+- 「重置」把所有字段恢复为 `*`；「复制」只借助 Tkinter 将表达式写入剪贴板，不依赖第三方剪贴板库。
+- `cron_core.py` 负责校验：字段数量不对、不是数字或超出允许范围都会报错。
+- 运行时不需要任何第三方依赖，只用 Python 标准库（含 Tkinter）。
+- 界面与核心逻辑分属不同模块，不打开窗口也能生成表达式。
+
+## 快速开始
+
+需要 Python 3.10 或更高版本，并带有 Tkinter（大多数桌面版 Python 安装时已自带），无需安装其他依赖。
+
+```bash
+python CronExpression_GUI.py
+```
+
+请在仓库根目录运行，因为脚本会从同一目录导入 `cron_core`。
+
+## 使用
+
+### 字段说明
+
+| 顺序 | 界面标签 | 字段 | 可选值 |
+| ---- | -------- | ---- | ------ |
+| 1 | 秒 | 秒 | `*` 或 0–59 |
+| 2 | 分钟 | 分钟 | `*` 或 0–59 |
+| 3 | 小时 | 小时 | `*` 或 0–23 |
+| 4 | 日期 | 日 | `*` 或 1–31 |
+| 5 | 月份 | 月 | `*` 或 1–12 |
+| 6 | 星期 | 星期 | `*` 或 0–7 |
+
+界面标签与状态提示为简体中文。「重置」按钮把所有字段恢复为 `*`，「复制」按钮把当前表达式写入剪贴板。
+
+### 直接调用核心模块
+
+```python
+from cron_core import build_cron
+
+build_cron(["*"] * 6)                        # "* * * * * *"
+build_cron(["0", "30", "8", "1", "6", "1"])  # "0 30 8 1 6 1"
+```
+
+`build_cron` 接受包含六个字段值的列表或元组，返回以空格连接的表达式；字段数量不对或取值非法时会抛出 `ValueError`。
+
+## 项目结构
+
+```text
+CronExpression_GUI.py    Tkinter 界面：下拉框、重置、复制、状态提示
+cron_core.py             build_cron() 与字段范围校验
+tests/
+  test_cron_core.py      核心模块的 unittest 测试
+.github/workflows/
+  test.yml               CI：在 Python 3.12 上运行单元测试
+CHANGELOG.md             更新日志
+ROADMAP.md               未来更新计划
+LICENSE                  MIT 许可证
+```
+
+## 测试
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions（`.github/workflows/test.yml`）会在每次 push 和 pull request 时用 Python 3.12 运行同一条命令。测试覆盖通配符输出、具体数值、越界值拒绝以及必须提供六个字段的校验。
+
+## 文档
+
+- [CHANGELOG.md](CHANGELOG.md) — 更新日志
+- [ROADMAP.md](ROADMAP.md) — 未来更新计划
+
+## 许可证
+
+MIT，详见 [LICENSE](LICENSE)。

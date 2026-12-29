@@ -1,59 +1,87 @@
 # CronExpression
 
-一个使用 Tkinter 编写的六字段 Cron 表达式生成器，字段顺序为：
+> A lightweight Tkinter GUI for building six-field cron expressions, seconds first.
 
-```text
-秒 分 时 日 月 周
-```
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab.svg)](https://www.python.org/)
+[![test](https://github.com/LceAn/CronExpression/actions/workflows/test.yml/badge.svg)](https://github.com/LceAn/CronExpression/actions/workflows/test.yml)
 
-适合青龙面板等支持秒字段的调度器。标准 Linux crontab 通常只有五个字段，使用前请确认目标调度器的格式。
+English · [简体中文](README.zh-CN.md)
 
-## 运行
+CronExpression is a small desktop tool that generates cron expressions in the six-field format `second minute hour day month weekday`. It is aimed at schedulers that support a seconds field, such as the QingLong (青龙面板) panel. A standard Linux crontab uses five fields, so check the target scheduler's format before using a generated expression. The project keeps a thin Tkinter interface apart from a dependency-free core module that can be reused or tested on its own.
 
-需要 Python 3.10 或更高版本，Tkinter 随大多数桌面版 Python 一起安装。
+## Features
+
+- Six dropdowns in the order second, minute, hour, day of month, month, day of week; each accepts `*` or a value in its valid range.
+- Live preview: the expression is rebuilt as soon as any field changes.
+- Reset button restores every field to `*`; Copy button puts the expression on the clipboard using Tkinter only, with no third-party clipboard library.
+- Core validation in `cron_core.py` rejects a wrong number of fields, non-numeric values and values outside the allowed range.
+- No third-party runtime dependencies; only the Python standard library, including Tkinter, is required.
+- GUI and core logic live in separate modules, so expressions can be generated without opening a window.
+
+## Quick Start
+
+Requires Python 3.10 or newer with Tkinter, which ships with most desktop Python installations. There is nothing else to install.
 
 ```bash
 python CronExpression_GUI.py
 ```
 
-应用不再依赖第三方剪贴板库，复制功能直接使用 Tkinter。
+Run the command from the repository root, because the script imports `cron_core` from the same directory.
 
-## 测试
+## Usage
+
+### Fields
+
+| # | GUI label | Field | Allowed values |
+| - | --------- | ----- | -------------- |
+| 1 | 秒 | Second | `*` or 0–59 |
+| 2 | 分钟 | Minute | `*` or 0–59 |
+| 3 | 小时 | Hour | `*` or 0–23 |
+| 4 | 日期 | Day of month | `*` or 1–31 |
+| 5 | 月份 | Month | `*` or 1–12 |
+| 6 | 星期 | Day of week | `*` or 0–7 |
+
+The interface labels and status messages are in Simplified Chinese. The buttons are 重置 (reset) and 复制 (copy).
+
+### Using the core module directly
+
+```python
+from cron_core import build_cron
+
+build_cron(["*"] * 6)                        # "* * * * * *"
+build_cron(["0", "30", "8", "1", "6", "1"])  # "0 30 8 1 6 1"
+```
+
+`build_cron` accepts a list or tuple of six values and returns the space-joined expression. An invalid field count or value raises `ValueError`.
+
+## Project Structure
+
+```text
+CronExpression_GUI.py    Tkinter interface: dropdowns, reset, copy, status
+cron_core.py             build_cron() and field range validation
+tests/
+  test_cron_core.py      unittest suite for the core module
+.github/workflows/
+  test.yml               CI: runs the unit tests on Python 3.12
+CHANGELOG.md             Change history
+ROADMAP.md               Planned updates
+LICENSE                  MIT license
+```
+
+## Testing
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-核心生成和校验逻辑位于 `cron_core.py`，可以不启动图形界面单独测试或复用。
+GitHub Actions (`.github/workflows/test.yml`) runs the same command on Python 3.12 for every push and pull request. The tests cover wildcard output, concrete values, out-of-range rejection and the six-field requirement.
 
----
+## Documentation
 
-## 仓库结构
+- [CHANGELOG.md](CHANGELOG.md) — change history
+- [ROADMAP.md](ROADMAP.md) — planned updates
 
-- `.github/`
-- `.gitignore`
-- `CronExpression_GUI.py`
-- `README.md`
-- `cron_core.py`
-- `tests/`
+## License
 
-<!-- repo-readme-standard:v1 -->
-## 仓库维护信息
-
-- 项目类型：产品/工具
-- 当前状态：本轮已整理（2026-07-28）
-- 可见性：public
-- 维护节奏：每月只选 1-2 个小更新
-- 相关仓库：无已确认的重复仓库关系；如需合并请先核对功能边界。
-- 维护边界：普通文档和代码更新可直接提交；归档、删除、历史重写或强制推送需单独确认。
-
-## 许可
-
-当前仓库未检测到根目录 `LICENSE`；使用或再分发前请先确认来源与许可边界。
-
----
-
-## 文档
-
-- [CHANGELOG.md](CHANGELOG.md) — 更新日志
-- [ROADMAP.md](ROADMAP.md) — 未来更新计划
+MIT — see [LICENSE](LICENSE).
