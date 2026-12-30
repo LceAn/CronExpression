@@ -10,12 +10,14 @@ English · [简体中文](README.zh-CN.md)
 
 CronExpression is a small desktop tool that generates cron expressions in the six-field format `second minute hour day month weekday`. It is aimed at schedulers that support a seconds field, such as the QingLong (青龙面板) panel. A standard Linux crontab uses five fields, so check the target scheduler's format before using a generated expression. The project keeps a thin Tkinter interface apart from a dependency-free core module that can be reused or tested on its own.
 
+Choose a schedule in the GUI or run `python cron_core.py --preset weekdays` to print `0 0 9 * * 1-5`. Other presets are `minute`, `hourly` and `daily`. To validate a custom schedule, run `python cron_core.py 0 30 8 "*" "*" 1-5`. Only the weekday field accepts an ascending range. Check the scheduler’s weekday numbering before use.
+
 ## Features
 
 - Six dropdowns in the order second, minute, hour, day of month, month, day of week; each accepts `*` or a value in its valid range.
 - Live preview: the expression is rebuilt as soon as any field changes.
 - Reset button restores every field to `*`; Copy button puts the expression on the clipboard using Tkinter only, with no third-party clipboard library.
-- Core validation in `cron_core.py` rejects a wrong number of fields, non-numeric values and values outside the allowed range.
+- `cron_core.py` validates the field count, bounds, wildcard and weekday ranges.
 - No third-party runtime dependencies; only the Python standard library, including Tkinter, is required.
 - GUI and core logic live in separate modules, so expressions can be generated without opening a window.
 
@@ -40,7 +42,7 @@ Run the command from the repository root, because the script imports `cron_core`
 | 3 | 小时 | Hour | `*` or 0–23 |
 | 4 | 日期 | Day of month | `*` or 1–31 |
 | 5 | 月份 | Month | `*` or 1–12 |
-| 6 | 星期 | Day of week | `*` or 0–7 |
+| 6 | 星期 | Day of week | `*`, 0–7 or `1-5` |
 
 The interface labels and status messages are in Simplified Chinese. The buttons are 重置 (reset) and 复制 (copy).
 
