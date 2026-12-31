@@ -1,6 +1,6 @@
 # CronExpression
 
-> A lightweight Tkinter GUI for building six-field cron expressions, seconds first.
+> Build and preview five- or six-field schedules in Tkinter or the terminal.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab.svg)](https://www.python.org/)
@@ -10,7 +10,13 @@ English · [简体中文](README.zh-CN.md)
 
 CronExpression is a small desktop tool that generates cron expressions in the six-field format `second minute hour day month weekday`. It is aimed at schedulers that support a seconds field, such as the QingLong (青龙面板) panel. A standard Linux crontab uses five fields, so check the target scheduler's format before using a generated expression. The project keeps a thin Tkinter interface apart from a dependency-free core module that can be reused or tested on its own.
 
-Choose a schedule in the GUI or run `python cron_core.py --preset weekdays` to print `0 0 9 * * 1-5`. Other presets are `minute`, `hourly` and `daily`. To validate a custom schedule, run `python cron_core.py 0 30 8 "*" "*" 1-5`. Only the weekday field accepts an ascending range. Check the scheduler’s weekday numbering before use.
+Choose a schedule in the GUI or run `python cron_core.py --preset weekdays` to print `0 0 9 * * 1-5`. Other presets are `minute`, `hourly` and `daily`. To validate a custom schedule, run `python cron_core.py 0 30 8 "*" "*" 1-5`. Fields accept lists (`0,30`), ascending ranges (`9-17`) and steps (`*/15` or `9-17/2`).
+
+## Check the next runs
+
+Select Linux crontab to omit seconds, or try `python cron_core.py --standard --next 3 --after 2026-12-31T23:00 --preset weekdays`. The first result is `2027-01-01 09:00:00`. Omit `--after` for the current local time. Preview 1–100 results, strictly after the reference. With no `--next` the command prints just the expression.
+
+`build_cron(fields, standard=True)` accepts five fields. `next_runs(expression, after, count=3)` detects either format. Sunday is 0 or 7. A restricted day of month or weekday can match when both are specified. A leading wildcard makes both filters apply. The preview uses local calendar times without daylight-saving adjustments or scheduler-specific rules.
 
 ## Features
 
@@ -55,7 +61,7 @@ build_cron(["*"] * 6)                        # "* * * * * *"
 build_cron(["0", "30", "8", "1", "6", "1"])  # "0 30 8 1 6 1"
 ```
 
-`build_cron` accepts a list or tuple of six values and returns the space-joined expression. An invalid field count or value raises `ValueError`.
+`build_cron` accepts six values by default or five with `standard=True` and returns the space-joined expression. An invalid field count or value raises `ValueError`.
 
 ## Project Structure
 
@@ -77,7 +83,7 @@ LICENSE                  MIT license
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions (`.github/workflows/test.yml`) runs the same command on Python 3.12 for every push and pull request. The tests cover wildcard output, concrete values, out-of-range rejection and the six-field requirement.
+GitHub Actions (`.github/workflows/test.yml`) runs the same command on Python 3.12 for every push and pull request. Tests cover both formats, calendar boundaries, CLI previews, field syntax and invalid input.
 
 ## Documentation
 

@@ -31,7 +31,8 @@ class BuildCronTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 build_cron(["*"] * 5 + [invalid])
         with self.assertRaises(ValueError):
-            build_cron(["0-5"] + ["*"] * 5)
+            build_cron(["59-60"] + ["*"] * 5)
+        self.assertEqual(build_cron(["0-5"] + ["*"] * 5), "0-5 * * * * *")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # CronExpression
 
-> 一个轻量的 Tkinter 图形界面工具，用于生成秒字段在前的六字段 Cron 表达式。
+> 在桌面和命令行生成五字段或六字段 Cron 表达式，预览接下来的执行时间。
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab.svg)](https://www.python.org/)
@@ -10,7 +10,13 @@
 
 CronExpression 是一个小型桌面工具，按 `秒 分 时 日 月 周` 的六字段格式生成 Cron 表达式，适合青龙面板等支持秒字段的调度器使用。标准 Linux crontab 通常只有五个字段，使用前请先确认目标调度器的格式。项目把 Tkinter 界面与不依赖界面的核心模块分开，核心逻辑可以单独复用和测试。
 
-在界面选择常用时间，或运行 `python cron_core.py --preset weekdays` 输出 `0 0 9 * * 1-5`。其余预设为 `minute`、`hourly` 和 `daily`。用 `python cron_core.py 0 30 8 "*" "*" 1-5` 可校验自定义时间。只有星期字段接受升序区间，请先核对调度器的星期编号。
+在界面选择常用时间，或运行 `python cron_core.py --preset weekdays` 输出 `0 0 9 * * 1-5`。其余预设为 `minute`、`hourly` 和 `daily`。用 `python cron_core.py 0 30 8 "*" "*" 1-5` 可校验自定义时间。每个字段都能输入列表（`0,30`）、升序区间（`9-17`）和步长（`*/15` 或 `9-17/2`）。
+
+## 确认执行时间
+
+勾选 Linux crontab 后，界面省略秒字段。命令行可运行 `python cron_core.py --standard --next 3 --after 2026-12-31T23:00 --preset weekdays`，首条结果为 `2027-01-01 09:00:00`。省略 `--after` 时从本地当前时间开始，`--next` 范围为 1 到 100。省略 `--next` 时只输出表达式。
+
+`next_runs(expression, after, count=3)` 自动识别两种格式。预览只列出晚于参考时间的结果，0 和 7 都表示周日。日、周均限定时匹配任一条件即可，任一字段以 `*` 开头时同时满足两个条件。预览按本地日历时间计算，未模拟夏令时调整或调度器的特殊规则。
 
 ## 功能特性
 
@@ -55,7 +61,7 @@ build_cron(["*"] * 6)                        # "* * * * * *"
 build_cron(["0", "30", "8", "1", "6", "1"])  # "0 30 8 1 6 1"
 ```
 
-`build_cron` 接受包含六个字段值的列表或元组，返回以空格连接的表达式；字段数量不对或取值非法时会抛出 `ValueError`。
+`build_cron` 默认接受六个字段，提供 `standard=True` 时接受五个字段，返回以空格连接的表达式；字段数量不对或取值非法时会抛出 `ValueError`。
 
 ## 项目结构
 
