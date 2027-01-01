@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 import tkinter as tk
 from tkinter import ttk
 
-from cron_core import PRESETS, build_cron, next_runs
+from cron_core import PRESETS, build_cron, compare_runs, next_runs
 
 
 FIELD_OPTIONS = {
@@ -15,6 +15,66 @@ FIELD_OPTIONS = {
     "月份": range(1, 13),
     "星期": (*range(8), "1-5"),
 }
+
+
+class Comparison:
+    """An independent read-only scratchpad. Closing it discards both inputs."""
+
+    def __init__(self, root: tk.Tk, expression: str) -> None:
+        window = self.window = tk.Toplevel(root)
+        window.title("比较触发时间")
+        window.transient(root)
+        window.bind("<Escape>", lambda _event: window.destroy())
+        window.bind("<Return>", lambda _event: self.calculate())
+        window.columnconfigure(0, weight=1)
+        panel = ttk.Frame(window, padding=18)
+        panel.grid(sticky="nsew")
+        panel.columnconfigure(1, weight=1)
+        start = datetime.now().replace(second=0, microsecond=0)
+        self.original = tk.StringVar(window, expression)
+        self.proposed = tk.StringVar(window, expression)
+        self.start = tk.StringVar(window, start.isoformat(" ", timespec="minutes"))
+        self.end = tk.StringVar(window, (start + timedelta(days=7)).isoformat(" ", timespec="minutes"))
+        self.summary = tk.StringVar(window)
+        self.samples = tk.StringVar(window)
+        ttk.Label(panel, text="五字段或六字段均可。按本地时间比较，仅预览。").grid(
+            row=0, columnspan=2, sticky="w", pady=(0, 10))
+        for index, (name, value) in enumerate((("原计划", self.original), ("新计划", self.proposed),
+                                                ("开始后", self.start), ("截至", self.end)), 1):
+            ttk.Label(panel, text=name).grid(row=index, column=0, padx=(0, 14), sticky="w")
+            entry = ttk.Entry(panel, textvariable=value, width=42)
+            entry.grid(row=index, column=1, sticky="ew", pady=4)
+            value.trace_add("write", self._invalidate)
+            if index == 2:
+                entry.selection_range(0, "end")
+                entry.focus_set()
+        ttk.Label(panel, text="不含开始时刻，含结束时刻。最多比较 366 天。").grid(
+            row=5, columnspan=2, pady=(4, 8), sticky="w")
+        ttk.Button(panel, text="比较时间", command=self.calculate).grid(row=6, columnspan=2, sticky="ew")
+        ttk.Separator(panel).grid(row=7, columnspan=2, sticky="ew", pady=(16, 8))
+        ttk.Label(panel, textvariable=self.summary, wraplength=410).grid(row=8, columnspan=2, sticky="w")
+        ttk.Label(panel, textvariable=self.samples, justify="left", width=48).grid(
+            row=9, columnspan=2, pady=(8, 0), sticky="w")
+        self._invalidate()
+
+    def _invalidate(self, *_args):
+        self.summary.set("更改表达式或时间后按回车比较。")
+        self.samples.set("")
+
+    def calculate(self):
+        try:
+            after = datetime.fromisoformat(self.start.get().strip())
+            until = datetime.fromisoformat(self.end.get().strip())
+            report = compare_runs(self.original.get(), self.proposed.get(), after, until)
+        except ValueError:
+            self.summary.set("请检查表达式和本地时间。结束需晚于开始，间隔最多 366 天。")
+            self.samples.set("")
+            return
+        keys = (("shared", "共同"), ("added", "新增"), ("removed", "移除"))
+        self.summary.set("    ".join(f"{label} {report[key]['count']}" for key, label in keys))
+        lines = [f"{label}    {value.replace('T', ' ')}" for key, label in keys
+                 for value in report[key]["samples"]]
+        self.samples.set("每组显示最早三次\n" + "\n".join(lines) if lines else "该区间没有触发时间。")
 
 
 class CronExpressionApp:
@@ -64,7 +124,17 @@ class CronExpressionApp:
         ttk.Button(frame, text="刷新接下来三次执行时间（本地）",
                    command=self._update_expression).grid(row=12, columnspan=2, pady=(14, 4))
         ttk.Label(frame, textvariable=self.preview, justify="center").grid(row=13, columnspan=2)
+        self.comparison = None
+        ttk.Button(frame, text="比较两条计划…", command=self._compare).grid(
+            row=14, columnspan=2, pady=(14, 0), sticky="ew")
         self._update_expression()
+
+    def _compare(self) -> Comparison:
+        if self.comparison and self.comparison.window.winfo_exists():
+            self.comparison.window.lift()
+        else:
+            self.comparison = Comparison(self.root, self.expression.get())
+        return self.comparison
 
     def _update_expression(self, *_args: object) -> None:
         standard = self.standard.get()
